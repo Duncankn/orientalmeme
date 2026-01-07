@@ -16,7 +16,7 @@ export default function StakingPage() {
     const { data: stakedBalance, refetch: refetchStaked } = useReadContract({
         address: CONTRACTS.STAKING.address,
         abi: CONTRACTS.STAKING.abi,
-        functionName: "balanceOf",
+        functionName: "stakedBalance",
         args: address ? [address] : undefined,
     });
 
@@ -30,7 +30,7 @@ export default function StakingPage() {
     const { data: totalStaked } = useReadContract({
         address: CONTRACTS.STAKING.address,
         abi: CONTRACTS.STAKING.abi,
-        functionName: "totalSupply",
+        functionName: "totalStaked",
     });
 
     // Writes
@@ -61,7 +61,7 @@ export default function StakingPage() {
             writeContract({
                 address: CONTRACTS.STAKING.address,
                 abi: CONTRACTS.STAKING.abi,
-                functionName: "withdraw",
+                functionName: "unstake",
                 args: [parseEther(amount)],
             });
         }
@@ -71,7 +71,7 @@ export default function StakingPage() {
         writeContract({
             address: CONTRACTS.STAKING.address,
             abi: CONTRACTS.STAKING.abi,
-            functionName: "getReward",
+            functionName: "claim",
         });
     };
 
@@ -110,8 +110,8 @@ export default function StakingPage() {
                             <button
                                 onClick={() => setActiveTab("stake")}
                                 className={`flex-1 py-3 rounded-lg font-bold transition-all ${activeTab === "stake"
-                                        ? "bg-primary text-white shadow-lg"
-                                        : "text-subtext hover:text-white"
+                                    ? "bg-primary text-white shadow-lg"
+                                    : "text-subtext hover:text-white"
                                     }`}
                             >
                                 Stake
@@ -119,8 +119,8 @@ export default function StakingPage() {
                             <button
                                 onClick={() => setActiveTab("unstake")}
                                 className={`flex-1 py-3 rounded-lg font-bold transition-all ${activeTab === "unstake"
-                                        ? "bg-primary text-white shadow-lg"
-                                        : "text-subtext hover:text-white"
+                                    ? "bg-primary text-white shadow-lg"
+                                    : "text-subtext hover:text-white"
                                     }`}
                             >
                                 Unstake

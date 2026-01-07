@@ -23,6 +23,9 @@ export default function Navbar() {
                         <Link href="/staking" className="hover:text-white transition-colors">
                             Staking
                         </Link>
+                        <Link href="/sbt" className="hover:text-white transition-colors">
+                            SBT
+                        </Link>
                     </div>
 
                     {/* Actions */}
@@ -59,7 +62,7 @@ export default function Navbar() {
                                         {(() => {
                                             if (!connected) {
                                                 return (
-                                                    <button onClick={openConnectModal} type="button" className="primary text-background font-bold px-6 py-2.5 rounded-lg hover:bg-primary/90 transition-all text-sm">
+                                                    <button onClick={openConnectModal} type="button" className="bg-primary text-background font-bold px-6 py-2.5 rounded-lg hover:bg-primary/90 transition-all text-sm">
                                                         Connect Wallet
                                                     </button>
                                                 );
@@ -76,7 +79,7 @@ export default function Navbar() {
                                                     <button
                                                         onClick={openAccountModal}
                                                         type="button"
-                                                        className="bg-cyan-400 border border-cyan-400 text-white font-bold px-6 py-2.5 rounded-lg hover:bg-cyan-600 transition-all text-sm"
+                                                        className="bg-primary border border-primary text-white font-bold px-6 py-2.5 rounded-lg hover:bg-primary/90 transition-all text-sm"
                                                     >
                                                         {account.displayName}
                                                     </button>

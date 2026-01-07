@@ -1,0 +1,77 @@
+
+
+  NatalChartSBT
+    1) Should allow minting with valid signature
+    ✔ Should fail with invalid signature
+    2) Should fail if already minted
+    3) Should be soulbound (non-transferable)
+
+
+  1 passing (494ms)
+  3 failing
+
+  1) NatalChartSBT
+       Should allow minting with valid signature:
+     Error: VM Exception while processing transaction: reverted with custom error 'InsufficientAllowance()'
+    at NatalChartSBT.mintWithSignature (contracts/NatalChartSBT.sol:68)
+    at EdrProviderWrapper.request (node_modules/hardhat/src/internal/hardhat-network/provider/provider.ts:434:41)
+    at async HardhatEthersSigner.sendTransaction (node_modules/@nomicfoundation/hardhat-ethers/src/signers.ts:181:18)
+    at async send (node_modules/ethers/src.ts/contract/contract.ts:313:20)
+    at async Proxy.mintWithSignature (node_modules/ethers/src.ts/contract/contract.ts:352:16)
+    at async waitForPendingTransaction (node_modules/@nomicfoundation/hardhat-chai-matchers/src/internal/emit.ts:28:17)
+    at async Context.<anonymous> (test/NatalChartSBT.test.ts:61:9)
+  
+
+  2) NatalChartSBT
+       Should fail if already minted:
+     Error: VM Exception while processing transaction: reverted with custom error 'InsufficientAllowance()'
+    at NatalChartSBT.mintWithSignature (contracts/NatalChartSBT.sol:68)
+    at EdrProviderWrapper.request (node_modules/hardhat/src/internal/hardhat-network/provider/provider.ts:434:41)
+    at async HardhatEthersSigner.sendTransaction (node_modules/@nomicfoundation/hardhat-ethers/src/signers.ts:181:18)
+    at async send (node_modules/ethers/src.ts/contract/contract.ts:313:20)
+    at async Proxy.mintWithSignature (node_modules/ethers/src.ts/contract/contract.ts:352:16)
+    at async Context.<anonymous> (test/NatalChartSBT.test.ts:124:9)
+  
+
+  3) NatalChartSBT
+       Should be soulbound (non-transferable):
+     Error: VM Exception while processing transaction: reverted with custom error 'InsufficientAllowance()'
+    at NatalChartSBT.mintWithSignature (contracts/NatalChartSBT.sol:68)
+    at EdrProviderWrapper.request (node_modules/hardhat/src/internal/hardhat-network/provider/provider.ts:434:41)
+    at async HardhatEthersSigner.sendTransaction (node_modules/@nomicfoundation/hardhat-ethers/src/signers.ts:181:18)
+    at async send (node_modules/ethers/src.ts/contract/contract.ts:313:20)
+    at async Proxy.mintWithSignature (node_modules/ethers/src.ts/contract/contract.ts:352:16)
+    at async Context.<anonymous> (test/NatalChartSBT.test.ts:152:9)
+  
+
+
+
+·············································································································
+|  [32m[1mSolidity and Network Configuration[22m[39m                                                                       │
+························|·················|···············|·················|································
+|  [36mSolidity: 0.8.28[39m     ·  [36mOptim: false[39m   ·  [36mRuns: 200[39m    ·  [36mviaIR: false[39m   ·     [36mBlock: 30,000,000 gas[39m     │
+························|·················|···············|·················|································
+|  [32m[1mMethods[22m[39m                                                                                                  │
+························|·················|···············|·················|················|···············
+|  [32m[1mContracts / Methods[22m[39m  ·  [1mMin[22m            ·  [1mMax[22m          ·  [1mAvg[22m            ·  [1m# calls[22m       ·  [1musd (avg)[22m   │
+························|·················|···············|·················|················|···············
+|  [1mMockERC20[22m            ·                                                                                   │
+························|·················|···············|·················|················|···············
+|      approve          ·         [36m46,952[39m  ·       [31m46,964[39m  ·         46,961  ·             4  ·           [32m[90m-[39m[32m[39m  │
+························|·················|···············|·················|················|···············
+|      mint             ·              [90m-[39m  ·            [90m-[39m  ·         51,859  ·             4  ·           [32m[90m-[39m[32m[39m  │
+························|·················|···············|·················|················|···············
+|  [32m[1mDeployments[22m[39m                            ·                                 ·  [1m% of limit[22m    ·              │
+························|·················|···············|·················|················|···············
+|  [1mMockERC20[22m            ·              [90m-[39m  ·            [90m-[39m  ·      1,002,979  ·         3.3 %  ·           [32m[90m-[39m[32m[39m  │
+························|·················|···············|·················|················|···············
+|  [1mNatalChartSBT[22m        ·              [90m-[39m  ·            [90m-[39m  ·      3,262,758  ·        10.9 %  ·           [32m[90m-[39m[32m[39m  │
+························|·················|···············|·················|················|···············
+|  [32m[1mKey[22m[39m                                                                                                      │
+·············································································································
+|  [35m[1m◯[22m[39m  Execution gas for this method does not include intrinsic gas overhead                                 │
+·············································································································
+|  [35m[1m△[22m[39m  Cost was non-zero but below the precision setting for the currency display (see options)              │
+·············································································································
+|  [35mToolchain:[39m  hardhat                                                                                      │
+·············································································································

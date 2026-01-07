@@ -11,7 +11,7 @@ const config: Config = {
             colors: {
                 background: "#0b0c15", // Deep dark blue/black
                 surface: "#12131f", // Slightly lighter card bg
-                primary: "#00f0ff", // Cyan/Teal from design
+                primary: "#00ffc8ff", // Cyan/Teal from design
                 secondary: "#7c3aed", // Purple accent
                 accent: "#fbbf24", // Gold
                 text: "#ffffff",
