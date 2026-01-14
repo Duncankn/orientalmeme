@@ -7,7 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 import PricingModal from "@/components/PricingModal";
 import AuthModal from "@/components/AuthModal";
 
-export default function SBTPage() {
+export default function OraclePage() {
     const [formData, setFormData] = useState({
         year: 1990,
         month: 1,

@@ -43,8 +43,8 @@ export default function Navbar() {
                             <Link href="/staking" className="hover:text-white transition-colors">
                                 Staking
                             </Link>
-                            <Link href="/sbt" className="hover:text-white transition-colors">
-                                SBT
+                            <Link href="/oracle" className="hover:text-white transition-colors">
+                                Oracle
                             </Link>
                         </div>
 
