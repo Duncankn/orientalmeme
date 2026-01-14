@@ -2,8 +2,10 @@
 
 import Navbar from "@/components/Navbar";
 import { Wallet, Search, Sparkles } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
 
 export default function Home() {
+  const { t } = useLanguage();
   return (
     <main className="flex min-h-screen flex-col">
       <Navbar />
@@ -25,15 +27,15 @@ export default function Home() {
 
         {/* Content */}
         <div className="relative z-10 flex flex-col items-center">
-          <h1 className="text-5xl md:text-7xl font-bold tracking-tighter mb-6 text-white">
-            Enter the Oriental Meme <br /> Metaphysics Universe
+          <h1 className="text-5xl md:text-7xl font-bold tracking-tighter mb-6 text-white text-center">
+            {t('home.hero_title')}
           </h1>
-          <p className="text-xl text-subtext max-w-2xl mb-10 font-light">
-            Forge your digital destiny and discover your cosmic blueprint.
+          <p className="text-xl text-subtext max-w-2xl mb-10 font-light text-center">
+            {t('home.hero_subtitle')}
           </p>
 
           <button className="bg-primary text-background font-bold px-8 py-4 rounded-full hover:bg-primary/90 transition-all shadow-[0_0_30px_rgba(0,240,255,0.3)] text-lg">
-            Connect Wallet to Begin
+            {t('home.startJourney')}
           </button>
         </div>
       </section>
@@ -41,9 +43,9 @@ export default function Home() {
       {/* Steps Section */}
       <section className="py-24 px-4 max-w-7xl mx-auto w-full">
         <div className="mb-16">
-          <h2 className="text-2xl font-serif italic text-white mb-2">Mint Your 本命星盤 (Soul-bound Token)</h2>
-          <h3 className="text-4xl font-bold text-white">A Three-Step Journey to Your Digital Soul</h3>
-          <p className="text-subtext mt-4">Follow this path to claim your soul-bound token, a permanent reflection of your digital self.</p>
+          <h2 className="text-2xl font-serif italic text-white mb-2">{t('home.steps_title')}</h2>
+          <h3 className="text-4xl font-bold text-white">{t('home.steps_subtitle')}</h3>
+          <p className="text-subtext mt-4">{t('home.steps_desc')}</p>
         </div>
 
         <div className="grid md:grid-cols-3 gap-8">
@@ -52,8 +54,8 @@ export default function Home() {
             <div className="w-12 h-12 mb-8 text-primary">
               <Wallet className="w-10 h-10" />
             </div>
-            <h4 className="text-xl font-bold mb-3 text-white">1. Connect Wallet</h4>
-            <p className="text-subtext leading-relaxed">Securely link your Web3 wallet to begin your metaphysical journey.</p>
+            <h4 className="text-xl font-bold mb-3 text-white">{t('home.step1_title')}</h4>
+            <p className="text-subtext leading-relaxed">{t('home.step1_desc')}</p>
           </div>
 
           {/* Step 2 */}
@@ -61,8 +63,8 @@ export default function Home() {
             <div className="w-12 h-12 mb-8 text-primary">
               <Search className="w-10 h-10" />
             </div>
-            <h4 className="text-xl font-bold mb-3 text-white">2. Discover Your Chart</h4>
-            <p className="text-subtext leading-relaxed">Answer metaphysical questions to generate your unique star chart.</p>
+            <h4 className="text-xl font-bold mb-3 text-white">{t('home.step2_title')}</h4>
+            <p className="text-subtext leading-relaxed">{t('home.step2_desc')}</p>
           </div>
 
           {/* Step 3 */}
@@ -70,8 +72,8 @@ export default function Home() {
             <div className="w-12 h-12 mb-8 text-primary">
               <Sparkles className="w-10 h-10" />
             </div>
-            <h4 className="text-xl font-bold mb-3 text-white">3. Mint Your SBT</h4>
-            <p className="text-subtext leading-relaxed">Claim your unique and non-transferable Soul-Bound Token.</p>
+            <h4 className="text-xl font-bold mb-3 text-white">{t('home.step3_title')}</h4>
+            <p className="text-subtext leading-relaxed">{t('home.step3_desc')}</p>
           </div>
         </div>
       </section>

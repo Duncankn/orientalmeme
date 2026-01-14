@@ -7,7 +7,10 @@ import { useState, useEffect } from "react";
 import { parseEther, formatEther } from "viem";
 import { Loader2, Coins, ArrowUpRight, ArrowDownLeft, Gift } from "lucide-react";
 
+import { useLanguage } from "@/context/LanguageContext";
+
 export default function StakingPage() {
+    const { t } = useLanguage();
     const { address } = useAccount();
     const [amount, setAmount] = useState("");
     const [activeTab, setActiveTab] = useState<"stake" | "unstake">("stake");
@@ -111,23 +114,23 @@ export default function StakingPage() {
             <Navbar />
 
             <div className="flex-1 max-w-7xl mx-auto px-4 py-12 w-full">
-                <h1 className="text-4xl font-bold mb-2">The Altar of Fortune</h1>
-                <p className="text-subtext mb-12">Stake your $LING tokens to earn rewards from the Oracle&apos;s Pool.</p>
+                <h1 className="text-4xl font-bold mb-2">{t('staking.title')}</h1>
+                <p className="text-subtext mb-12">{t('staking.subtitle')}</p>
 
                 {/* Stats Cards */}
                 <div className="grid md:grid-cols-3 gap-6 mb-12">
                     <div className="bg-surface border border-white/5 p-6 rounded-2xl">
-                        <p className="text-subtext text-sm mb-2">Total $LING Staked</p>
+                        <p className="text-subtext text-sm mb-2">{t('staking.totalStaked')}</p>
                         <p className="text-3xl font-bold font-mono">
                             {totalStaked ? formatEther(totalStaked as bigint) : "0.00"}
                         </p>
                     </div>
                     <div className="bg-surface border border-white/5 p-6 rounded-2xl">
-                        <p className="text-subtext text-sm mb-2">Current APR</p>
+                        <p className="text-subtext text-sm mb-2">{t('staking.apr')}</p>
                         <p className="text-3xl font-bold font-mono text-secondary">12.5%</p>
                     </div>
                     <div className="bg-surface border border-white/5 p-6 rounded-2xl">
-                        <p className="text-subtext text-sm mb-2">Total Rewards Distributed</p>
+                        <p className="text-subtext text-sm mb-2">{t('staking.rewardsDistributed')}</p>
                         <p className="text-3xl font-bold font-mono">250,000</p>
                     </div>
                 </div>
@@ -145,7 +148,7 @@ export default function StakingPage() {
                                     : "text-subtext hover:text-white"
                                     }`}
                             >
-                                Stake
+                                {t('staking.stake')}
                             </button>
                             <button
                                 onClick={() => setActiveTab("unstake")}
@@ -154,13 +157,13 @@ export default function StakingPage() {
                                     : "text-subtext hover:text-white"
                                     }`}
                             >
-                                Unstake
+                                {t('staking.unstake')}
                             </button>
                         </div>
 
                         <div className="mb-8">
                             <label className="block text-sm font-medium text-subtext mb-2">
-                                Amount to {activeTab === "stake" ? "Stake" : "Unstake"}
+                                {t('staking.amountTo')} {activeTab === "stake" ? t('staking.stake') : t('staking.unstake')}
                             </label>
                             <div className="relative">
                                 <input
@@ -183,15 +186,15 @@ export default function StakingPage() {
                                 <Loader2 className="w-5 h-5 animate-spin" />
                             ) : activeTab === "stake" ? (
                                 isNeedsApproval ? (
-                                    "Approve $LING"
+                                    t('staking.approve')
                                 ) : (
                                     <>
-                                        <ArrowUpRight className="w-5 h-5" /> Stake $LING
+                                        <ArrowUpRight className="w-5 h-5" /> {t('staking.stakeButton')}
                                     </>
                                 )
                             ) : (
                                 <>
-                                    <ArrowDownLeft className="w-5 h-5" /> Unstake $LING
+                                    <ArrowDownLeft className="w-5 h-5" /> {t('staking.unstakeButton')}
                                 </>
                             )}
                         </button>
@@ -205,7 +208,7 @@ export default function StakingPage() {
                                     <Coins className="w-6 h-6 text-primary" />
                                 </div>
                                 <div>
-                                    <p className="text-subtext text-sm">Your Staked Balance</p>
+                                    <p className="text-subtext text-sm">{t('staking.yourStaked')}</p>
                                     <p className="text-2xl font-bold font-mono">
                                         {stakedBalance ? formatEther(stakedBalance as bigint) : "0.00"} $LING
                                     </p>
@@ -221,7 +224,7 @@ export default function StakingPage() {
                                     <Gift className="w-6 h-6 text-accent" />
                                 </div>
                                 <div>
-                                    <p className="text-subtext text-sm">Unclaimed Rewards</p>
+                                    <p className="text-subtext text-sm">{t('staking.unclaimed')}</p>
                                     <p className="text-2xl font-bold font-mono text-accent">
                                         {earned ? formatEther(earned as bigint) : "0.00"} $LING
                                     </p>
@@ -233,7 +236,7 @@ export default function StakingPage() {
                                 disabled={isPending || isConfirming}
                                 className="w-full bg-white/5 border border-white/10 text-white font-bold py-3 rounded-xl hover:bg-white/10 transition-all flex items-center justify-center gap-2"
                             >
-                                Claim Rewards
+                                {t('staking.claim')}
                             </button>
                         </div>
                     </div>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 import AuthModal from "@/components/AuthModal";
 import { User, LogOut, CreditCard } from "lucide-react";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
@@ -10,18 +11,20 @@ import { useAccount } from "wagmi";
 
 export default function Navbar() {
     const { user, logout, loginWallet } = useAuth();
+    const { t, locale, setLocale } = useLanguage();
     const [isAuthOpen, setIsAuthOpen] = useState(false);
     const { address, isConnected } = useAccount();
 
     // Auto-login when Wallet connects
     useEffect(() => {
         if (isConnected && address && !user) {
-            // Check if we are already logged in with this address to avoid infinite loops or re-calls?
-            // AuthContext's loginWallet handles the backend call.
-            // Ideally we check if `user.walletAddress` matches `address`.
             loginWallet(address).catch(console.error);
         }
     }, [isConnected, address, user, loginWallet]);
+
+    const toggleLanguage = () => {
+        setLocale(locale === 'zh' ? 'en' : 'zh');
+    };
 
     return (
         <>
@@ -38,18 +41,26 @@ export default function Navbar() {
                         {/* Navigation Links */}
                         <div className="hidden md:flex items-center gap-8 text-sm font-medium text-subtext">
                             <Link href="/tge" className="hover:text-white transition-colors">
-                                Presale
+                                {t('nav.presale')}
                             </Link>
                             <Link href="/staking" className="hover:text-white transition-colors">
-                                Staking
+                                {t('nav.staking')}
                             </Link>
                             <Link href="/oracle" className="hover:text-white transition-colors">
-                                Oracle
+                                {t('nav.oracle')}
                             </Link>
                         </div>
 
                         {/* Actions */}
                         <div className="flex items-center gap-4">
+                            {/* Language Switcher */}
+                            <button
+                                onClick={toggleLanguage}
+                                className="text-sm font-medium text-subtext hover:text-white transition-colors border border-white/10 px-3 py-1 rounded-md"
+                            >
+                                {locale === 'zh' ? 'EN' : '繁'}
+                            </button>
+
                             {/* Wallet Connect Button (Always Visible) */}
                             <ConnectButton
                                 showBalance={false}
@@ -57,6 +68,7 @@ export default function Navbar() {
                                     smallScreen: 'avatar',
                                     largeScreen: 'full',
                                 }}
+                                label={t('nav.connect')}
                             />
 
                             {/* Divider if not logged in or if logged in (visual separation) */}
@@ -66,7 +78,7 @@ export default function Navbar() {
                                 <div className="flex items-center gap-4 bg-black/20 px-4 py-2 rounded-lg border border-white/10">
                                     <div className="flex flex-col items-end">
                                         <span className="text-xs text-subtext flex items-center gap-1">
-                                            <CreditCard className="w-3 h-3" /> Credits
+                                            <CreditCard className="w-3 h-3" /> {t('nav.credits')}
                                         </span>
                                         <span className="text-purple-400 font-bold">{user.credits}</span>
                                     </div>
@@ -74,16 +86,16 @@ export default function Navbar() {
                                     <div className="flex items-center gap-3">
                                         <div className="flex flex-col">
                                             <span className="text-sm font-bold text-white max-w-[100px] truncate hidden md:inline">
-                                                {user.email ? "Email User" : "Wallet User"}
+                                                {user.email ? t('nav.emailUser') : t('nav.walletUser')}
                                             </span>
                                             {user.isFreeTrialUsed && user.credits === 0 && (
-                                                <span className="text-[10px] text-red-400">Trial Used</span>
+                                                <span className="text-[10px] text-red-400">{t('nav.trialUsed')}</span>
                                             )}
                                         </div>
                                         <button
                                             onClick={logout}
                                             className="p-2 hover:bg-white/10 rounded-full transition-colors text-subtext hover:text-white"
-                                            title="Logout"
+                                            title={t('nav.logout')}
                                         >
                                             <LogOut className="w-4 h-4" />
                                         </button>
@@ -95,7 +107,7 @@ export default function Navbar() {
                                     className="bg-primary text-background font-bold px-6 py-2.5 rounded-lg hover:bg-primary/90 transition-all text-sm flex items-center gap-2 shadow-lg shadow-primary/20"
                                 >
                                     <User className="w-4 h-4" />
-                                    Sign In
+                                    {t('nav.signIn')}
                                 </button>
                             )}
                         </div>

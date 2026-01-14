@@ -7,7 +7,10 @@ import { useState, useEffect } from "react";
 import { parseEther, formatEther } from "viem";
 import { Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 
+import { useLanguage } from "@/context/LanguageContext";
+
 export default function TGEPage() {
+    const { t } = useLanguage();
     const { address } = useAccount();
     const [amount, setAmount] = useState("");
     const [lingAmount, setLingAmount] = useState("0");
@@ -68,32 +71,31 @@ export default function TGEPage() {
                                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
                                 <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
                             </span>
-                            Live Now
+                            {t('presale.live')}
                         </div>
 
-                        <h1 className="text-5xl font-bold mb-6">$LING Public Sale</h1>
+                        <h1 className="text-5xl font-bold mb-6">{t('presale.title')}</h1>
                         <p className="text-subtext text-lg mb-8">
-                            Harness the power of metaphysical memes. Fuel the Eastern Universe.
-                            Join the revolution of culture and code.
+                            {t('presale.desc')}
                         </p>
 
                         <div className="bg-surface border border-white/5 rounded-2xl p-6 mb-8">
-                            <h3 className="text-lg font-bold mb-4">Sale Details</h3>
+                            <h3 className="text-lg font-bold mb-4">{t('presale.details')}</h3>
                             <div className="space-y-4">
                                 <div className="flex justify-between text-sm">
-                                    <span className="text-subtext">Total Supply</span>
+                                    <span className="text-subtext">{t('presale.totalSupply')}</span>
                                     <span className="font-mono">1,000,000,000 $LING</span>
                                 </div>
                                 <div className="flex justify-between text-sm">
-                                    <span className="text-subtext">Rate</span>
+                                    <span className="text-subtext">{t('presale.rate')}</span>
                                     <span className="font-mono">1 BNB = {rate ? rate.toString() : "..."} $LING</span>
                                 </div>
                                 <div className="flex justify-between text-sm">
-                                    <span className="text-subtext">Hard Cap</span>
+                                    <span className="text-subtext">{t('presale.hardCap')}</span>
                                     <span className="font-mono">100 BNB</span>
                                 </div>
                                 <div className="flex justify-between text-sm">
-                                    <span className="text-subtext">Contract</span>
+                                    <span className="text-subtext">{t('presale.contract')}</span>
                                     <a
                                         href={`https://testnet.bscscan.com/address/${CONTRACTS.PRESALE.address}`}
                                         target="_blank"
@@ -109,12 +111,12 @@ export default function TGEPage() {
 
                     {/* Right Column: Buy Card */}
                     <div className="bg-surface border border-white/10 rounded-3xl p-8 shadow-2xl shadow-primary/5">
-                        <h2 className="text-2xl font-bold mb-6">Buy $LING</h2>
+                        <h2 className="text-2xl font-bold mb-6">{t('presale.buyTitle')}</h2>
 
                         {/* Progress */}
                         <div className="mb-8">
                             <div className="flex justify-between text-sm mb-2">
-                                <span className="text-subtext">Progress</span>
+                                <span className="text-subtext">{t('presale.progress')}</span>
                                 <span className="font-bold text-primary">{progress.toFixed(1)}%</span>
                             </div>
                             <div className="h-3 bg-white/5 rounded-full overflow-hidden">
@@ -132,7 +134,7 @@ export default function TGEPage() {
                         {/* Input */}
                         <div className="space-y-4 mb-8">
                             <div>
-                                <label className="block text-sm font-medium text-subtext mb-2">Amount to Pay (BNB)</label>
+                                <label className="block text-sm font-medium text-subtext mb-2">{t('presale.payAmount')}</label>
                                 <div className="relative">
                                     <input
                                         type="number"
@@ -146,7 +148,7 @@ export default function TGEPage() {
                             </div>
 
                             <div>
-                                <label className="block text-sm font-medium text-subtext mb-2">You Receive</label>
+                                <label className="block text-sm font-medium text-subtext mb-2">{t('presale.receive')}</label>
                                 <div className="relative">
                                     <input
                                         type="text"
@@ -168,10 +170,10 @@ export default function TGEPage() {
                             {isPending || isConfirming ? (
                                 <>
                                     <Loader2 className="w-5 h-5 animate-spin" />
-                                    Processing...
+                                    {t('presale.processing')}
                                 </>
                             ) : (
-                                "Buy $LING"
+                                t('presale.buyButton')
                             )}
                         </button>
 
@@ -179,7 +181,7 @@ export default function TGEPage() {
                         {isConfirmed && (
                             <div className="mt-4 p-4 bg-green-500/10 border border-green-500/20 rounded-xl flex items-center gap-3 text-green-400">
                                 <CheckCircle2 className="w-5 h-5" />
-                                <span>Purchase successful! Welcome to the Universe.</span>
+                                <span>{t('presale.success')}</span>
                             </div>
                         )}
                         {writeError && (
