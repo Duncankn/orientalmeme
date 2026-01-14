@@ -11,6 +11,16 @@ export const CONTRACTS = {
             },
             {
                 inputs: [
+                    { name: "owner", type: "address" },
+                    { name: "spender", type: "address" },
+                ],
+                name: "allowance",
+                outputs: [{ name: "", type: "uint256" }],
+                stateMutability: "view",
+                type: "function",
+            },
+            {
+                inputs: [
                     { name: "spender", type: "address" },
                     { name: "amount", type: "uint256" },
                 ],

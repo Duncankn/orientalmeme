@@ -33,19 +33,50 @@ export default function StakingPage() {
         functionName: "totalStaked",
     });
 
+    const { data: allowance, refetch: refetchAllowance } = useReadContract({
+        address: CONTRACTS.LING.address,
+        abi: CONTRACTS.LING.abi,
+        functionName: "allowance",
+        args: address ? [address, CONTRACTS.STAKING.address] : undefined,
+    });
+
     // Writes
     const { writeContract, data: hash, isPending } = useWriteContract();
     const { isLoading: isConfirming, isSuccess: isConfirmed } = useWaitForTransactionReceipt({
         hash,
     });
 
+    const { writeContract: writeApprove, data: approveHash, isPending: isApprovePending } = useWriteContract();
+    const { isLoading: isApproveConfirming, isSuccess: isApproveConfirmed } = useWaitForTransactionReceipt({
+        hash: approveHash,
+    });
+
     useEffect(() => {
         if (isConfirmed) {
             refetchStaked();
             refetchEarned();
+            refetchAllowance();
             setAmount("");
         }
-    }, [isConfirmed, refetchStaked, refetchEarned]);
+    }, [isConfirmed, refetchStaked, refetchEarned, refetchAllowance]);
+
+    useEffect(() => {
+        if (isApproveConfirmed) {
+            refetchAllowance();
+        }
+    }, [isApproveConfirmed, refetchAllowance]);
+
+    const isNeedsApproval = activeTab === "stake" && amount && allowance !== undefined && (parseEther(amount) > (allowance as bigint));
+
+    const handleApprove = () => {
+        if (!amount) return;
+        writeApprove({
+            address: CONTRACTS.LING.address,
+            abi: CONTRACTS.LING.abi,
+            functionName: "approve",
+            args: [CONTRACTS.STAKING.address, parseEther(amount)],
+        });
+    };
 
     const handleAction = () => {
         if (!amount) return;
@@ -144,16 +175,20 @@ export default function StakingPage() {
                         </div>
 
                         <button
-                            onClick={handleAction}
-                            disabled={!amount || isPending || isConfirming}
+                            onClick={isNeedsApproval ? handleApprove : handleAction}
+                            disabled={!amount || isPending || isConfirming || isApproveConfirming || isApprovePending}
                             className="w-full bg-primary text-white font-bold py-4 rounded-xl hover:bg-primary/90 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
                         >
-                            {isPending || isConfirming ? (
+                            {isPending || isConfirming || isApprovePending || isApproveConfirming ? (
                                 <Loader2 className="w-5 h-5 animate-spin" />
                             ) : activeTab === "stake" ? (
-                                <>
-                                    <ArrowUpRight className="w-5 h-5" /> Stake $LING
-                                </>
+                                isNeedsApproval ? (
+                                    "Approve $LING"
+                                ) : (
+                                    <>
+                                        <ArrowUpRight className="w-5 h-5" /> Stake $LING
+                                    </>
+                                )
                             ) : (
                                 <>
                                     <ArrowDownLeft className="w-5 h-5" /> Unstake $LING
@@ -204,6 +239,6 @@ export default function StakingPage() {
                     </div>
                 </div>
             </div>
-        </main>
+        </main >
     );
 }
