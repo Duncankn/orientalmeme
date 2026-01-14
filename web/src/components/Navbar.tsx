@@ -1,98 +1,109 @@
 "use client";
 
 import Link from "next/link";
+import { useState, useEffect } from "react";
+import { useAuth } from "@/context/AuthContext";
+import AuthModal from "@/components/AuthModal";
+import { User, LogOut, CreditCard } from "lucide-react";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
+import { useAccount } from "wagmi";
 
 export default function Navbar() {
+    const { user, logout, loginWallet } = useAuth();
+    const [isAuthOpen, setIsAuthOpen] = useState(false);
+    const { address, isConnected } = useAccount();
+
+    // Auto-login when Wallet connects
+    useEffect(() => {
+        if (isConnected && address && !user) {
+            // Check if we are already logged in with this address to avoid infinite loops or re-calls?
+            // AuthContext's loginWallet handles the backend call.
+            // Ideally we check if `user.walletAddress` matches `address`.
+            loginWallet(address).catch(console.error);
+        }
+    }, [isConnected, address, user, loginWallet]);
+
     return (
-        <nav className="bg-neutral-primary w-full z-20 top-0 start-0 border-b border-default">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div className="flex items-center justify-between h-20">
-                    {/* Logo Area */}
-                    <div className="flex-shrink-0">
-                        <Link href="/" className="text-2xl font-bold text-white tracking-wider">
-                            OMMU
-                        </Link>
-                    </div>
+        <>
+            <nav className="bg-neutral-primary w-full z-20 top-0 start-0 border-b border-default">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="flex items-center justify-between h-20">
+                        {/* Logo Area */}
+                        <div className="flex-shrink-0">
+                            <Link href="/" className="text-2xl font-bold text-white tracking-wider">
+                                OMMU
+                            </Link>
+                        </div>
 
-                    {/* Navigation Links */}
-                    <div className="hidden md:flex items-center gap-8 text-sm font-medium text-subtext">
-                        <Link href="/tge" className="hover:text-white transition-colors">
-                            Presale
-                        </Link>
-                        <Link href="/staking" className="hover:text-white transition-colors">
-                            Staking
-                        </Link>
-                        <Link href="/sbt" className="hover:text-white transition-colors">
-                            SBT
-                        </Link>
-                    </div>
+                        {/* Navigation Links */}
+                        <div className="hidden md:flex items-center gap-8 text-sm font-medium text-subtext">
+                            <Link href="/tge" className="hover:text-white transition-colors">
+                                Presale
+                            </Link>
+                            <Link href="/staking" className="hover:text-white transition-colors">
+                                Staking
+                            </Link>
+                            <Link href="/sbt" className="hover:text-white transition-colors">
+                                SBT
+                            </Link>
+                        </div>
 
-                    {/* Actions */}
-                    <div className="flex items-center gap-4">
-                        <ConnectButton.Custom>
-                            {({
-                                account,
-                                chain,
-                                openAccountModal,
-                                openChainModal,
-                                openConnectModal,
-                                authenticationStatus,
-                                mounted,
-                            }) => {
-                                const ready = mounted && authenticationStatus !== 'loading';
-                                const connected =
-                                    ready &&
-                                    account &&
-                                    chain &&
-                                    (!authenticationStatus ||
-                                        authenticationStatus === 'authenticated');
+                        {/* Actions */}
+                        <div className="flex items-center gap-4">
+                            {/* Wallet Connect Button (Always Visible) */}
+                            <ConnectButton
+                                showBalance={false}
+                                accountStatus={{
+                                    smallScreen: 'avatar',
+                                    largeScreen: 'full',
+                                }}
+                            />
 
-                                return (
-                                    <div
-                                        {...(!ready && {
-                                            'aria-hidden': true,
-                                            'style': {
-                                                opacity: 0,
-                                                pointerEvents: 'none',
-                                                userSelect: 'none',
-                                            },
-                                        })}
-                                    >
-                                        {(() => {
-                                            if (!connected) {
-                                                return (
-                                                    <button onClick={openConnectModal} type="button" className="bg-primary text-background font-bold px-6 py-2.5 rounded-lg hover:bg-primary/90 transition-all text-sm">
-                                                        Connect Wallet
-                                                    </button>
-                                                );
-                                            }
-                                            if (chain.unsupported) {
-                                                return (
-                                                    <button onClick={openChainModal} type="button" className="bg-red-500 text-white font-bold px-6 py-2.5 rounded-lg hover:bg-red-600 transition-all text-sm">
-                                                        Wrong network
-                                                    </button>
-                                                );
-                                            }
-                                            return (
-                                                <div style={{ display: 'flex', gap: 12 }}>
-                                                    <button
-                                                        onClick={openAccountModal}
-                                                        type="button"
-                                                        className="bg-primary border border-primary text-white font-bold px-6 py-2.5 rounded-lg hover:bg-primary/90 transition-all text-sm"
-                                                    >
-                                                        {account.displayName}
-                                                    </button>
-                                                </div>
-                                            );
-                                        })()}
+                            {/* Divider if not logged in or if logged in (visual separation) */}
+                            <div className="h-6 w-px bg-white/10 hidden md:block"></div>
+
+                            {user ? (
+                                <div className="flex items-center gap-4 bg-black/20 px-4 py-2 rounded-lg border border-white/10">
+                                    <div className="flex flex-col items-end">
+                                        <span className="text-xs text-subtext flex items-center gap-1">
+                                            <CreditCard className="w-3 h-3" /> Credits
+                                        </span>
+                                        <span className="text-purple-400 font-bold">{user.credits}</span>
                                     </div>
-                                );
-                            }}
-                        </ConnectButton.Custom>
+                                    <div className="h-8 w-px bg-white/10"></div>
+                                    <div className="flex items-center gap-3">
+                                        <div className="flex flex-col">
+                                            <span className="text-sm font-bold text-white max-w-[100px] truncate hidden md:inline">
+                                                {user.email ? "Email User" : "Wallet User"}
+                                            </span>
+                                            {user.isFreeTrialUsed && user.credits === 0 && (
+                                                <span className="text-[10px] text-red-400">Trial Used</span>
+                                            )}
+                                        </div>
+                                        <button
+                                            onClick={logout}
+                                            className="p-2 hover:bg-white/10 rounded-full transition-colors text-subtext hover:text-white"
+                                            title="Logout"
+                                        >
+                                            <LogOut className="w-4 h-4" />
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <button
+                                    onClick={() => setIsAuthOpen(true)}
+                                    className="bg-primary text-background font-bold px-6 py-2.5 rounded-lg hover:bg-primary/90 transition-all text-sm flex items-center gap-2 shadow-lg shadow-primary/20"
+                                >
+                                    <User className="w-4 h-4" />
+                                    Sign In
+                                </button>
+                            )}
+                        </div>
                     </div>
                 </div>
-            </div>
-        </nav>
+            </nav>
+            <AuthModal isOpen={isAuthOpen} onClose={() => setIsAuthOpen(false)} />
+        </>
     );
 }
+

@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import Navbar from "@/components/Navbar";
-import { Send, Sparkles, User, Bot, Loader2 } from "lucide-react";
+import { Send, Sparkles, User, Bot, Loader2, Lock } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+import PricingModal from "@/components/PricingModal";
+import AuthModal from "@/components/AuthModal";
 
 export default function SBTPage() {
     const [formData, setFormData] = useState({
@@ -20,6 +23,11 @@ export default function SBTPage() {
     const [messages, setMessages] = useState<{ role: 'user' | 'assistant', content: string }[]>([]);
     const [question, setQuestion] = useState("");
     const [chatLoading, setChatLoading] = useState(false);
+
+    // Auth & Modals
+    const { user, token, refreshUser } = useAuth();
+    const [isPricingOpen, setIsPricingOpen] = useState(false);
+    const [isAuthOpen, setIsAuthOpen] = useState(false);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setFormData({
@@ -61,6 +69,12 @@ export default function SBTPage() {
         if (e) e.preventDefault();
         if (!question.trim()) return;
 
+        // AUTH CHECK
+        if (!user) {
+            setIsAuthOpen(true);
+            return;
+        }
+
         const currentQuestion = question;
         setQuestion("");
         setMessages(prev => [...prev, { role: 'user', content: currentQuestion }]);
@@ -69,15 +83,31 @@ export default function SBTPage() {
         try {
             const response = await fetch("http://localhost:3001/api/chat", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
                 body: JSON.stringify({
                     question: currentQuestion,
                     ...formData
                 }),
             });
+
+            if (response.status === 402) {
+                // Payment Required
+                setMessages(prev => [...prev, { role: 'assistant', content: "You have used your free question (or have insufficient credits). Please upgrade to continue consulting the Oracle." }]);
+                setIsPricingOpen(true);
+                setChatLoading(false);
+                return;
+            }
+
+            if (!response.ok) throw new Error("API Error");
+
             const data = await response.json();
 
             setMessages(prev => [...prev, { role: 'assistant', content: data.answer }]);
+            // Refresh user credits in background to update Navbar
+            refreshUser();
         } catch (err) {
             console.error(err);
             setMessages(prev => [...prev, { role: 'assistant', content: "The Oracle is silent at the moment. Please try again later." }]);
@@ -301,6 +331,8 @@ export default function SBTPage() {
                     </div>
                 </main>
             </div>
+            <PricingModal isOpen={isPricingOpen} onClose={() => setIsPricingOpen(false)} />
+            <AuthModal isOpen={isAuthOpen} onClose={() => setIsAuthOpen(false)} />
         </div>
     );
 }

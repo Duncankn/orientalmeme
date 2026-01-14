@@ -1,53 +1,35 @@
 "use client";
 
-import * as React from "react";
 import {
     RainbowKitProvider,
-    getDefaultWallets,
     getDefaultConfig,
-    darkTheme,
 } from "@rainbow-me/rainbowkit";
-import {
-    argentWallet,
-    trustWallet,
-    ledgerWallet,
-} from "@rainbow-me/rainbowkit/wallets";
-import {
-    bscTestnet,
-} from "wagmi/chains";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { WagmiProvider } from "wagmi";
-
-const { wallets } = getDefaultWallets();
+import { bscTestnet } from "wagmi/chains";
+import { GoogleOAuthProvider } from '@react-oauth/google';
+import { AuthProvider } from '@/context/AuthContext';
 
 const config = getDefaultConfig({
-    appName: "Oriental Meme Metaphysics Universe",
-    projectId: "YOUR_PROJECT_ID", // Replace with actual WalletConnect Project ID if needed
-    wallets: [
-        ...wallets,
-        {
-            groupName: "Other",
-            wallets: [argentWallet, trustWallet, ledgerWallet],
-        },
-    ],
-    chains: [
-        bscTestnet,
-    ],
+    appName: "Oriental Meme Metaphysics",
+    projectId: "YOUR_PROJECT_ID", // User needs to provide this or use existing
+    chains: [bscTestnet],
     ssr: true,
 });
 
 const queryClient = new QueryClient();
+const GOOGLE_CLIENT_ID = 'YOUR_GOOGLE_CLIENT_ID'; // TODO: Env
 
 export function Providers({ children }: { children: React.ReactNode }) {
     return (
         <WagmiProvider config={config}>
             <QueryClientProvider client={queryClient}>
-                <RainbowKitProvider theme={darkTheme({
-                    accentColor: '#7c3aed',
-                    accentColorForeground: 'white',
-                    borderRadius: 'medium',
-                })}>
-                    {children}
+                <RainbowKitProvider>
+                    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+                        <AuthProvider>
+                            {children}
+                        </AuthProvider>
+                    </GoogleOAuthProvider>
                 </RainbowKitProvider>
             </QueryClientProvider>
         </WagmiProvider>
