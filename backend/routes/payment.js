@@ -7,7 +7,7 @@ const User = require('../models/User');
 // @desc    Create Stripe Checkout Session
 router.post('/create-stripe-session', require('../middleware/auth'), async (req, res) => {
     try {
-        const { packageId } = req.body;
+        const { packageId, redirectUrl } = req.body;
         const user = await User.findById(req.user.id);
 
         if (!user) {
@@ -31,6 +31,10 @@ router.post('/create-stripe-session', require('../middleware/auth'), async (req,
             return res.status(400).json({ error: 'Invalid package ID' });
         }
 
+        const baseUrl = redirectUrl || req.headers.origin;
+        const successUrl = baseUrl.includes('?') ? `${baseUrl}&payment=success` : `${baseUrl}?payment=success`;
+        const cancelUrl = baseUrl.includes('?') ? `${baseUrl}&payment=cancelled` : `${baseUrl}?payment=cancelled`;
+
         const session = await stripe.checkout.sessions.create({
             payment_method_types: ['card'],
             line_items: [
@@ -46,8 +50,8 @@ router.post('/create-stripe-session', require('../middleware/auth'), async (req,
                 },
             ],
             mode: 'payment',
-            success_url: `${req.headers.origin}?payment=success`,
-            cancel_url: `${req.headers.origin}?payment=cancelled`,
+            success_url: successUrl,
+            cancel_url: cancelUrl,
             metadata: {
                 userId: user.id,
                 credits: credits_to_add.toString(),

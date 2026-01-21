@@ -77,7 +77,10 @@ export default function PricingModal({ isOpen, onClose }: { isOpen: boolean; onC
         try {
             setLoading(true);
             const res = await axios.post(`${API_URL}/payment/create-stripe-session`,
-                { packageId },
+                {
+                    packageId,
+                    redirectUrl: window.location.href
+                },
                 { headers: { Authorization: `Bearer ${token}` } }
             );
             window.location.href = res.data.url;
