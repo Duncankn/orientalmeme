@@ -5,14 +5,16 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import AuthModal from "@/components/AuthModal";
-import { User, LogOut, CreditCard } from "lucide-react";
+import { User, LogOut, CreditCard, Plus } from "lucide-react";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { useAccount } from "wagmi";
+import PricingModal from "@/components/PricingModal";
 
 export default function Navbar() {
     const { user, logout, loginWallet } = useAuth();
     const { t, locale, setLocale } = useLanguage();
     const [isAuthOpen, setIsAuthOpen] = useState(false);
+    const [isPricingOpen, setIsPricingOpen] = useState(false);
     const { address, isConnected } = useAccount();
 
     // Auto-login when Wallet connects
@@ -80,7 +82,16 @@ export default function Navbar() {
                                         <span className="text-xs text-subtext flex items-center gap-1">
                                             <CreditCard className="w-3 h-3" /> {t('nav.credits')}
                                         </span>
-                                        <span className="text-purple-400 font-bold">{user.credits}</span>
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-purple-400 font-bold">{user.credits}</span>
+                                            <button
+                                                onClick={() => setIsPricingOpen(true)}
+                                                className="bg-purple-600/20 hover:bg-purple-600/40 text-purple-400 hover:text-purple-300 rounded p-0.5 transition-colors"
+                                                title="Top Up"
+                                            >
+                                                <Plus className="w-3 h-3" />
+                                            </button>
+                                        </div>
                                     </div>
                                     <div className="h-8 w-px bg-white/10"></div>
                                     <div className="flex items-center gap-3">
@@ -115,6 +126,7 @@ export default function Navbar() {
                 </div>
             </nav>
             <AuthModal isOpen={isAuthOpen} onClose={() => setIsAuthOpen(false)} />
+            <PricingModal isOpen={isPricingOpen} onClose={() => setIsPricingOpen(false)} />
         </>
     );
 }
