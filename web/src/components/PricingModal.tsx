@@ -1,15 +1,75 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useAuth } from '@/context/AuthContext';
+import { useAccount, useWriteContract, useWaitForTransactionReceipt, useSwitchChain } from 'wagmi';
+import { parseEther } from 'viem';
 
 // API BASE URL
 const API_URL = 'http://localhost:3001';
+
+// LING CONFIG
+const LING_TOKEN_ADDRESS = '0x8cfa729387d242c12928B24A1C861cEC48632D13';
+const TREASURY_ADDRESS = process.env.NEXT_PUBLIC_TREASURY_ADDRESS || '0x51777888199Bb1424825E3dFbE25E74dc4D88AC8';
+const BSC_TESTNET_ID = 97;
+
+const ERC20_ABI = [
+    {
+        name: 'transfer',
+        type: 'function',
+        stateMutability: 'nonpayable',
+        inputs: [
+            { name: 'to', type: 'address' },
+            { name: 'amount', type: 'uint256' }
+        ],
+        outputs: [{ type: 'bool' }]
+    }
+] as const;
 
 export default function PricingModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
     const { token, refreshUser } = useAuth();
     const [mode, setMode] = useState<'fiat' | 'crypto'>('fiat');
     const [loading, setLoading] = useState(false);
+    const [currentPackage, setCurrentPackage] = useState<string | null>(null);
+
+    // Wagmi
+    const { address, isConnected, chainId } = useAccount();
+    const { switchChain } = useSwitchChain();
+    const { data: hash, writeContract, isPending: isTxPending, error: txError } = useWriteContract();
+
+    // Watch Transaction
+    const { isLoading: isConfirming, isSuccess: isConfirmed } = useWaitForTransactionReceipt({
+        hash,
+    });
+
+    // Handle Verification after Confirmation
+    useEffect(() => {
+        if (isConfirmed && hash && currentPackage) {
+            verifyBackend(hash!, currentPackage);
+        }
+    }, [isConfirmed, hash, currentPackage]);
+
+    const verifyBackend = async (txHash: string, packageId: string) => {
+        try {
+            setLoading(true);
+            const res = await axios.post(`${API_URL}/payment/verify-crypto`,
+                { txHash, packageId },
+                { headers: { Authorization: `Bearer ${token}` } }
+            );
+
+            if (res.data.success) {
+                alert(`Success! Unlocked ${res.data.credits} credits.`);
+                await refreshUser();
+                onClose();
+            }
+        } catch (err: any) {
+            console.error(err);
+            alert(`Verification failed: ${err.response?.data?.error || err.message}`);
+        } finally {
+            setLoading(false);
+            setCurrentPackage(null);
+        }
+    };
 
     if (!isOpen) return null;
 
@@ -30,33 +90,36 @@ export default function PricingModal({ isOpen, onClose }: { isOpen: boolean; onC
     };
 
     const handleCrypto = async (packageId: string) => {
-        // Prompt user to send USDT to Treasury
-        // Then ask for TxHash
-        // This is a simplified UX for the prototype
-        const amount = packageId === '1_question' ? '9.9 USDT' : '99 USDT';
-        const treasury = '0x71C...76F'; // Display full address in real UI
-
-        const txHash = prompt(`Please send ${amount} to ${treasury} and paste TxHash here:`);
-        if (!txHash) return;
-
-        try {
-            setLoading(true);
-            const res = await axios.post(`${API_URL}/payment/verify-crypto`,
-                { txHash, chainId: 11155111 }, // Sepolia ID
-                { headers: { Authorization: `Bearer ${token}` } }
-            );
-
-            if (res.data.success) {
-                alert(`Success! You now have ${res.data.credits} credits.`);
-                await refreshUser();
-                onClose();
-            }
-        } catch (err) {
-            alert('Verification failed. Invalid Hash or transaction not found yet.');
-        } finally {
-            setLoading(false);
+        if (!isConnected) {
+            alert("Please connect your wallet first!");
+            return;
         }
+
+        if (chainId !== BSC_TESTNET_ID) {
+            try {
+                switchChain({ chainId: BSC_TESTNET_ID });
+                // We return here, user needs to click again after switch or we handle it?
+                // For simplicity, alert them.
+                return;
+            } catch (e) {
+                console.error(e);
+                alert("Failed to switch to BSC Testnet");
+                return;
+            }
+        }
+
+        const amount = packageId === '1_question' ? '10000' : '100000';
+        setCurrentPackage(packageId);
+
+        writeContract({
+            address: LING_TOKEN_ADDRESS,
+            abi: ERC20_ABI,
+            functionName: 'transfer',
+            args: [TREASURY_ADDRESS as `0x${string}`, parseEther(amount)],
+        });
     };
+
+    const isProcessing = loading || isTxPending || isConfirming;
 
     return (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-50">
@@ -79,16 +142,25 @@ export default function PricingModal({ isOpen, onClose }: { isOpen: boolean; onC
                         onClick={() => setMode('crypto')}
                         className={`px-6 py-2 rounded-full font-medium transition-all ${mode === 'crypto' ? 'bg-purple-600 text-white' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'}`}
                     >
-                        Crypto (USDT)
+                        Crypto ($LING)
                     </button>
                 </div>
+
+                {isProcessing && (
+                    <div className="absolute inset-0 bg-zinc-900/90 z-10 flex flex-col items-center justify-center rounded-2xl">
+                        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-500 mb-4"></div>
+                        <p className="text-white font-bold">
+                            {isTxPending ? "Check your wallet..." : isConfirming ? "Confirming Transaction..." : "Verifying Payment..."}
+                        </p>
+                    </div>
+                )}
 
                 <div className="grid md:grid-cols-2 gap-6">
                     {/* Card 1 */}
                     <div className="bg-black/40 border border-zinc-800 rounded-xl p-6 hover:border-purple-500/50 transition-colors">
                         <h3 className="text-xl font-bold text-white mb-2">Seeker</h3>
                         <div className="text-3xl font-bold text-purple-400 mb-4">
-                            {mode === 'fiat' ? 'HKD$88' : '9.9 USDT'}
+                            {mode === 'fiat' ? 'HKD$88' : '10,000 LING'}
                         </div>
                         <ul className="text-zinc-400 text-sm space-y-2 mb-6">
                             <li>• 1 Oracle Question</li>
@@ -97,8 +169,8 @@ export default function PricingModal({ isOpen, onClose }: { isOpen: boolean; onC
                         </ul>
                         <button
                             onClick={() => mode === 'fiat' ? handleStripe('1_question') : handleCrypto('1_question')}
-                            disabled={loading}
-                            className="w-full bg-zinc-800 hover:bg-zinc-700 text-white font-bold py-3 rounded-lg transition-colors"
+                            disabled={isProcessing}
+                            className="w-full bg-zinc-800 hover:bg-zinc-700 text-white font-bold py-3 rounded-lg transition-colors disabled:opacity-50"
                         >
                             Select
                         </button>
@@ -109,7 +181,7 @@ export default function PricingModal({ isOpen, onClose }: { isOpen: boolean; onC
                         <div className="absolute top-0 right-0 bg-purple-600 text-xs font-bold px-3 py-1 rounded-bl-lg">BEST VALUE</div>
                         <h3 className="text-xl font-bold text-white mb-2">Master</h3>
                         <div className="text-3xl font-bold text-purple-400 mb-4">
-                            {mode === 'fiat' ? 'HKD$888' : '99 USDT'}
+                            {mode === 'fiat' ? 'HKD$888' : '100,000 LING'}
                         </div>
                         <ul className="text-zinc-400 text-sm space-y-2 mb-6">
                             <li>• 12 Oracle Questions</li>
@@ -118,8 +190,8 @@ export default function PricingModal({ isOpen, onClose }: { isOpen: boolean; onC
                         </ul>
                         <button
                             onClick={() => mode === 'fiat' ? handleStripe('12_questions') : handleCrypto('12_questions')}
-                            disabled={loading}
-                            className="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 rounded-lg transition-colors shadow-lg shadow-purple-900/20"
+                            disabled={isProcessing}
+                            className="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 rounded-lg transition-colors shadow-lg shadow-purple-900/20 disabled:opacity-50"
                         >
                             Select
                         </button>

@@ -2,15 +2,17 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const { Solar } = require('lunar-javascript');
-const { BedrockAgentRuntimeClient, RetrieveAndGenerateCommand } = require("@aws-sdk/client-bedrock-agent-runtime");
+
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const connectDB = require('./config/db');
 
 const app = express();
 const port = process.env.PORT || 3001;
 
-// Initialize Bedrock Client
-const bedrockClient = new BedrockAgentRuntimeClient({
+const { BedrockRuntimeClient, InvokeModelCommand } = require("@aws-sdk/client-bedrock-runtime");
+
+// Initialize Bedrock Runtime Client
+const bedrockClient = new BedrockRuntimeClient({
     region: process.env.AWS_REGION,
     credentials: {
         accessKeyId: process.env.AWS_ACCESS_KEY_ID,
@@ -24,62 +26,74 @@ app.use(cors({
     methods: ['GET', 'POST', 'OPTIONS']
 }));
 
-app.use(express.json());
+app.use(express.json({
+    verify: (req, res, buf) => {
+        req.rawBody = buf;
+    }
+}));
 
 // Routes
+app.use((req, res, next) => {
+    console.log(`[${new Date().toISOString()}] ${req.method} ${req.url}`);
+    next();
+});
+
 app.use('/auth', require('./routes/auth'));
 app.use('/payment', require('./routes/payment'));
 
-// Wuxing Map
-const WUXING_MAP = {
-    '甲': '木', '乙': '木', '丙': '火', '丁': '火', '戊': '土', '己': '土', '庚': '金', '辛': '金', '壬': '水', '癸': '水',
-    '寅': '木', '卯': '木', '巳': '火', '午': '火', '辰': '土', '戌': '土', '丑': '土', '未': '土', '申': '金', '酉': '金', '亥': '水', '子': '水'
+// Bazi Logic
+const WUXING_GAN = {
+    "甲": "Wood", "乙": "Wood",
+    "丙": "Fire", "丁": "Fire",
+    "戊": "Earth", "己": "Earth",
+    "庚": "Metal", "辛": "Metal",
+    "壬": "Water", "癸": "Water"
+};
+const WUXING_ZHI = {
+    "子": "Water", "丑": "Earth", "寅": "Wood", "卯": "Wood",
+    "辰": "Earth", "巳": "Fire", "午": "Fire", "未": "Earth",
+    "申": "Metal", "酉": "Metal", "戌": "Earth", "亥": "Water"
 };
 
-// Bazi Validation
-function calculateBazi(params) {
-    const { year, month, day, hour, minute } = params;
-    if (!year || !month || !day) throw new Error("缺少必要的日期參數");
-
-    const solar = Solar.fromYmdHms(year, month, day, hour || 0, minute || 0, 0);
+function calculateBazi(data) {
+    const { year, month, day, hour, minute } = data;
+    const solar = Solar.fromYmdHms(year, month, day, hour, minute, 0);
     const lunar = solar.getLunar();
-    const bazi = lunar.getEightChar();
-    bazi.setSect(2);
+    const eightChar = lunar.getEightChar();
 
-    const pillars = {
-        year: { gan: bazi.getYearGan(), zhi: bazi.getYearZhi() },
-        month: { gan: bazi.getMonthGan(), zhi: bazi.getMonthZhi() },
-        day: { gan: bazi.getDayGan(), zhi: bazi.getDayZhi() },
-        hour: { gan: bazi.getTimeGan(), zhi: bazi.getTimeZhi() }
-    };
+    // 1. Get Pillars (GanZhi)
+    const bazi = [
+        eightChar.getYear(),
+        eightChar.getMonth(),
+        eightChar.getDay(),
+        eightChar.getTime()
+    ];
 
-    const stats = { '金': 0, '木': 0, '水': 0, '火': 0, '土': 0 };
-    const details = [];
+    // 2. Wuxing Stats
+    const wuxingStats = { "Wood": 0, "Fire": 0, "Earth": 0, "Metal": 0, "Water": 0 };
 
-    Object.keys(pillars).forEach(key => {
-        const p = pillars[key];
-        const ganWx = WUXING_MAP[p.gan];
-        const zhiWx = WUXING_MAP[p.zhi];
-        stats[ganWx]++;
-        stats[zhiWx]++;
-        details.push({ column: key, gan: p.gan, ganElement: ganWx, zhi: p.zhi, zhiElement: zhiWx });
+    bazi.forEach(pillar => {
+        const ganChar = pillar[0];
+        const zhiChar = pillar[1];
+
+        const wGan = WUXING_GAN[ganChar];
+        if (wGan) wuxingStats[wGan]++;
+
+        const wZhi = WUXING_ZHI[zhiChar];
+        if (wZhi) wuxingStats[wZhi]++;
     });
 
-    const dayMaster = pillars.day.gan;
-    const missingElements = Object.keys(stats).filter(e => stats[e] === 0);
+    // 3. Day Master
+    const dayGanChar = eightChar.getDayGan();
+    const dayMaster = {
+        stem: dayGanChar,
+        element: WUXING_GAN[dayGanChar] || "Unknown"
+    };
 
     return {
-        input: { year, month, day, hour, minute },
-        bazi: [
-            `${pillars.year.gan}${pillars.year.zhi}`,
-            `${pillars.month.gan}${pillars.month.zhi}`,
-            `${pillars.day.gan}${pillars.day.zhi}`,
-            `${pillars.hour.gan}${pillars.hour.zhi}`
-        ],
-        dayMaster: { stem: dayMaster, element: WUXING_MAP[dayMaster] },
-        wuxingStats: stats,
-        missingElements: missingElements,
-        details: details
+        bazi,
+        wuxingStats,
+        dayMaster
     };
 }
 
@@ -120,7 +134,7 @@ app.post('/api/chat', authenticateToken, async (req, res) => {
         }
         await user.save();
 
-        // Bedrock Call
+        // Prepare Bazi Context
         let baziContext = "";
         try {
             const baziResult = calculateBazi({ year, month, day, hour, minute });
@@ -129,29 +143,69 @@ app.post('/api/chat', authenticateToken, async (req, res) => {
             baziContext = "User did not provide valid birth data.";
         }
 
-        const inputPayload = {
-            input: { text: `User's Bazi Chart/Info: ${baziContext}\n\nUser Question: ${question}` },
-            retrieveAndGenerateConfiguration: {
-                type: "KNOWLEDGE_BASE",
-                knowledgeBaseConfiguration: {
-                    knowledgeBaseId: process.env.BEDROCK_KB_ID,
-                    modelArn: process.env.BEDROCK_MODEL_ID,
-                }
-            }
+        // Construct Prompt for Gemma
+        const promptText = `
+        You are a Bazi Master, an expert in traditional Chinese astrology (Four Pillars of Destiny).
+        Analyze the following user's Bazi chart and answer their question with deep insight, using metaphors where appropriate.
+        
+        User's Bazi Data:
+        ${baziContext}
+        
+        User's Question:
+        ${question}
+        
+        Answer (in the same language as the question):
+        `;
+
+        // Request to Bedrock (InvokeModel)
+        // Gemma Model Payload Structure (Chat Format)
+        const payload = {
+            messages: [
+                { role: "user", content: promptText }
+            ],
+            max_tokens: 1024,
+            temperature: 0.7,
+            top_p: 0.9
         };
 
-        const command = new RetrieveAndGenerateCommand(inputPayload);
+        const command = new InvokeModelCommand({
+            modelId: process.env.BEDROCK_MODEL_ID, // google.gemma-3-4b-it
+            contentType: "application/json",
+            accept: "application/json",
+            body: JSON.stringify(payload)
+        });
+
         const response = await bedrockClient.send(command);
 
+        // Parse Response (Gemma/Bedrock format)
+        const responseBody = JSON.parse(new TextDecoder().decode(response.body));
+        console.log("Bedrock Response Body:", JSON.stringify(responseBody, null, 2));
+
+        // Handle various response formats (Standard or OpenAI-compatible)
+        let answer = "";
+
+        // 1. OpenAI-compatible (choices[0].message.content)
+        if (responseBody.choices && responseBody.choices[0] && responseBody.choices[0].message) {
+            answer = responseBody.choices[0].message.content;
+        }
+        // 2. Standard Bedrock/Gemma (outputText / generation)
+        else if (responseBody.outputText) {
+            answer = responseBody.outputText;
+        } else if (responseBody.generation) {
+            answer = responseBody.generation;
+        } else if (responseBody.results && responseBody.results[0]) {
+            answer = responseBody.results[0].outputText;
+        }
+
         res.json({
-            answer: response.output.text,
-            citations: response.citations,
+            answer: answer || "No answer generated.",
+            citations: [],
             remainingCredits: user.credits,
             isFreeTrialUsed: user.isFreeTrialUsed
         });
 
     } catch (error) {
-        console.error("Error in RAG chat:", error);
+        console.error("Error in Bedrock chat:", error);
         res.status(500).json({ error: error.message });
     }
 });

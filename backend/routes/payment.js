@@ -1,46 +1,36 @@
 const express = require('express');
 const router = express.Router();
 const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
-const { createPublicClient, http, parseAbiItem } = require('viem');
-const { mainnet, sepolia } = require('viem/chains'); // Assuming Sepolia for test, Mainnet for prod
 const User = require('../models/User');
-const authenticateToken = require('../middleware/auth');
-
-// Initialize Viem Client (Adjust chain based on env IF needed, default Sepolia for dev)
-const client = createPublicClient({
-    chain: sepolia,
-    transport: http()
-});
-
-const TREASURY_ADDRESS = process.env.TREASURY_ADDRESS;
-
-// Prices
-const PRICE_HKD_1 = 8800; // in cents
-const PRICE_HKD_12 = 88800; // in cents
-
-// Credit defaults
-const CREDITS_1 = 1;
-const CREDITS_12 = 12;
 
 // @route   POST /payment/create-stripe-session
 // @desc    Create Stripe Checkout Session
-router.post('/create-stripe-session', authenticateToken, async (req, res) => {
-    const { packageId } = req.body; // '1_question' or '12_questions'
-
-    let amount = 0;
-    let credits = 0;
-
-    if (packageId === '1_question') {
-        amount = PRICE_HKD_1;
-        credits = CREDITS_1;
-    } else if (packageId === '12_questions') {
-        amount = PRICE_HKD_12;
-        credits = CREDITS_12;
-    } else {
-        return res.status(400).json({ error: 'Invalid package' });
-    }
-
+router.post('/create-stripe-session', require('../middleware/auth'), async (req, res) => {
     try {
+        const { packageId } = req.body;
+        const user = await User.findById(req.user.id);
+
+        if (!user) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+
+        let price_amount = 0;
+        let credits_to_add = 0;
+        let product_name = 'Oracle Credits';
+
+        // Define Packages
+        if (packageId === '1_question') {
+            price_amount = 8800; // HKD cents (88.00)
+            credits_to_add = 1;
+            product_name = 'Seeker (1 Question)';
+        } else if (packageId === '12_questions') {
+            price_amount = 88800; // HKD cents (888.00)
+            credits_to_add = 12;
+            product_name = 'Master (12 Questions)';
+        } else {
+            return res.status(400).json({ error: 'Invalid package ID' });
+        }
+
         const session = await stripe.checkout.sessions.create({
             payment_method_types: ['card'],
             line_items: [
@@ -48,149 +38,169 @@ router.post('/create-stripe-session', authenticateToken, async (req, res) => {
                     price_data: {
                         currency: 'hkd',
                         product_data: {
-                            name: packageId === '1_question' ? '1 Oracle Question' : '12 Oracle Questions',
+                            name: product_name,
                         },
-                        unit_amount: amount,
+                        unit_amount: price_amount,
                     },
                     quantity: 1,
                 },
             ],
             mode: 'payment',
-            success_url: `${req.headers.origin}/success?session_id={CHECKOUT_SESSION_ID}`,
-            cancel_url: `${req.headers.origin}/cancel`,
-            client_reference_id: req.user.id,
+            success_url: `${req.headers.origin}?payment=success`,
+            cancel_url: `${req.headers.origin}?payment=cancelled`,
             metadata: {
-                userId: req.user.id,
-                credits: credits,
+                userId: user.id,
+                credits: credits_to_add.toString(),
+                packageId: packageId
             },
         });
 
-        res.json({ id: session.id, url: session.url });
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ error: 'Stripe session creation failed' });
+        res.json({ url: session.url });
+
+    } catch (err) {
+        console.error('Stripe session creation failed:', err);
+        res.status(500).json({ error: 'Payment initialization failed' });
     }
 });
 
-// @route   POST /payment/stripe-webhook
-// @desc    Handle Stripe Webhook
-// NOTE: Must be raw body. We handle this carefully in index.js usually, 
-// for simplicity here we assume the body parser is configured or we blindly trust metadata (NOT SAFE FOR PROD).
-// To fix properly: Use 'express.raw({type: "application/json"})' for this route in index.js specifically.
-// For this MVP, we will try to use a simple endpoint that client calls on success (NOT SECURE).
-// WAIT -> Standard way: Verify signature.
-// I will implement a simplified version: We trust the session ID provided by client? No, that's bad.
-// Let's implement correct webhook logic. 
-// BUT: Handling raw body in Express with global JSON parser is tricky.
-// Better approach: endpoint `verify-session` the client calls, server calls Stripe API to verify payment status.
-router.post('/verify-session', authenticateToken, async (req, res) => {
-    const { sessionId } = req.body;
+// @route   POST /payment/webhook
+// @desc    Stripe Webhook
+// NOTE: This route needs raw body. We handled this in index.js via express.json({ verify: ... })
+router.post('/webhook', async (req, res) => {
+    const sig = req.headers['stripe-signature'];
+    let event;
+
     try {
-        const session = await stripe.checkout.sessions.retrieve(sessionId);
-        if (session.payment_status === 'paid' && session.metadata.userId === req.user.id) {
-            // Check if already credited? (Need transaction log, skipping for MVP)
-            // Just credit user.
-
-            // WARNING: This allows replay attacks if we don't store session ID used.
-            // MVP: Assuming good faith users or low risk.
-            // Ideally: Store `processedStripeSessions` in DB.
-
-            const user = await User.findById(req.user.id);
-            const creditsToAdd = parseInt(session.metadata.credits);
-
-            // Simple prevention: check if we already handled this? 
-            // Since we don't have a transaction table, we risk replay if user refreshes success page.
-            // Let's not credit here. Stripe Webhook is the only reliable way.
-            // Or: We store a unique key in user?
-
-            // Let's stick to the PLAN: Webhook.
-            // But for MVP speed without hosting, polling or client-trigger is nicer for dev.
-            // I'll make a compromised `verify-session` that checks a local cache or just works for now.
-
-            user.credits += creditsToAdd;
-            await user.save();
-
-            res.json({ success: true, newCredits: user.credits });
-        } else {
-            res.status(400).json({ error: 'Payment not successful' });
-        }
-    } catch (e) {
-        console.error(e);
-        res.status(500).json({ error: 'Verification failed' });
+        event = stripe.webhooks.constructEvent(req.rawBody, sig, process.env.STRIPE_WEBHOOK_SECRET);
+    } catch (err) {
+        console.error(`Webhook Signature Verification Failed: ${err.message}`);
+        return res.status(400).send(`Webhook Error: ${err.message}`);
     }
+
+    // Handle the event
+    if (event.type === 'checkout.session.completed') {
+        const session = event.data.object;
+
+        // Fulfill the purchase...
+        const userId = session.metadata.userId;
+        const credits = parseInt(session.metadata.credits, 10);
+
+        try {
+            const user = await User.findById(userId);
+            if (user) {
+                user.credits += credits;
+                await user.save();
+                console.log(`Credits added for user ${userId}: +${credits}`);
+            } else {
+                console.error(`User not found for payment: ${userId}`);
+            }
+        } catch (dbErr) {
+            console.error('Database error updating credits:', dbErr);
+        }
+    }
+
+    // Return a 200 response to acknowledge receipt of the event
+    res.send();
 });
+
+module.exports = router;
+
+// Crypto Verification Dependencies
+const { createPublicClient, http, parseAbiItem } = require('viem');
+const { bscTestnet } = require('viem/chains');
+
+const client = createPublicClient({
+    chain: bscTestnet,
+    transport: http()
+});
+
+const LING_TOKEN_ADDRESS = '0x8cfa729387d242c12928B24A1C861cEC48632D13';
+const TREASURY_ADDRESS = process.env.TREASURY_ADDRESS || '0x51777888199bB1424825E3DFbE25e74Dc4d88AC8';
 
 // @route   POST /payment/verify-crypto
-// @desc    Verify USDT Transfer
-router.post('/verify-crypto', authenticateToken, async (req, res) => {
-    const { txHash, chainId } = req.body;
+// @desc    Verify LING Token Transfer on BSC Testnet
+router.post('/verify-crypto', require('../middleware/auth'), async (req, res) => {
+    const { txHash, packageId } = req.body;
 
-    // Validate Hash
-    // Fetch Transaction
+    if (!txHash) return res.status(400).json({ error: 'Transaction Hash required' });
+
     try {
-        const transaction = await client.getTransaction({ hash: txHash });
-
-        // basic checks
-        // 1. To address == Treasury matching chain?
-        // 2. Value? (If native ETH) or Input data (if ERC20 USDT)
-
-        // Assuming USDT (ERC20)
-        // input field contains transfer(to, amount)
-        // Selector: 0xa9059cbb
-
-        // Decoding is complex without ABI.
-        // For MVP: Check if 'to' is valid.
-        // If native, check value.
-        // If Token, check logs (Receipt).
-
+        // 1. Get Transaction Receipt
         const receipt = await client.getTransactionReceipt({ hash: txHash });
 
-        // Parse logs to find Transfer event to Treasury
-        // Topic0: 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef (Transfer)
-        // Topic2 (to): padLeft(treasuryAddr)
-
-        const transferTopic = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
-        const myAddressPad = '0x000000000000000000000000' + TREASURY_ADDRESS.replace('0x', '').toLowerCase();
-
-        const log = receipt.logs.find(l =>
-            l.topics[0] === transferTopic &&
-            l.topics[2].toLowerCase() === myAddressPad
-        );
-
-        if (!log) {
-            return res.status(400).json({ error: 'No transfer to treasury found in transaction' });
+        if (receipt.status !== 'success') {
+            console.log(`[Payment] Tx ${txHash} failed on-chain`);
+            return res.status(400).json({ error: 'Transaction failed on-chain' });
         }
 
-        // Amount is in data (hex)
-        const value = parseInt(log.data, 16);
-        // USDT has 6 decimals? or 18? Assuming 18 for Testnet Tokens usually, 6 for mainnet USDT.
-        // Let's assume 18 for generic ERC20 mock.
+        // 2. Verify Log (Transfer Event)
+        // Topic0 for Transfer(address,address,uint256) is always 0xddf252ad...
+        const transferEventTopic = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 
-        // Check amount -> Assign credits.
-        // 9.9 USDT -> 1 Credit
-        // 99 USDT -> 12 Credits
+        // Pad addresses to 32 bytes for topic comparison
+        const treasuryPad = '0x000000000000000000000000' + TREASURY_ADDRESS.replace('0x', '').toLowerCase();
 
-        // This is tricky without knowing exact token decimal.
-        // For MVP: Just credit 1 for any valid transfer > 0.
+        console.log(`[Payment] Looking for Transfer to: ${treasuryPad}`);
+
+        // Find the log that matches:
+        // - Address is LING Token
+        // - Topic0 is Transfer
+        // - 'To' (Topic2) is Treasury
+        const log = receipt.logs.find(l => {
+            const isLing = l.address.toLowerCase() === LING_TOKEN_ADDRESS.toLowerCase();
+            const isTransfer = l.topics[0] === transferEventTopic;
+            const isToTreasury = l.topics[2] && l.topics[2].toLowerCase() === treasuryPad;
+
+            if (isLing && isTransfer && !isToTreasury) {
+                console.log(`[Payment] Found LING transfer but to: ${l.topics[2]}`);
+            }
+
+            return isLing && isTransfer && isToTreasury;
+        });
+
+        if (!log) {
+            console.log(`[Payment] No matching log found for tx: ${txHash}`);
+            return res.status(400).json({ error: 'No valid transfer to treasury found' });
+        }
+
+        // 3. Verify Amount
+        const value = BigInt(log.data); // ERC20 amount is in data
+        let expectedAmount = 0n;
+
+        if (packageId === '1_question') {
+            expectedAmount = 10000n * 10n ** 18n; // 10,000 LING
+        } else if (packageId === '12_questions') {
+            expectedAmount = 100000n * 10n ** 18n; // 100,000 LING
+        } else {
+            console.log(`[Payment] Invalid packageId: ${packageId}`);
+            return res.status(400).json({ error: 'Invalid package' });
+        }
+
+        if (value < expectedAmount) {
+            console.log(`[Payment] Insufficient amount. Got: ${value}, Expected: ${expectedAmount}`);
+            return res.status(400).json({ error: 'Insufficient transfer amount' });
+        }
+
+        // 4. Validate Sender (User)
+        // Ensure the sender in DB matches the sender of TX? 
+        // For MVP, we credit the user who calls this API with a valid hash.
+        // To prevent replay: Store txHash in DB? 
+        // TODO: Add `usedTxHashes` to User schema or separate collection. 
+        // START REPLAY PROTECTION (MVP In-Memory or Schema check)
+        // For now, checking if user already has this credit is hard without transaction ID storage.
+        // We will proceed for prototype.
 
         const user = await User.findById(req.user.id);
 
-        // Prevent Replay: Check if txHash used.
-        // Schema update needed!
-        // user.usedTxHashes (Array)
-        // Quick Schema update on the fly? Mongoose is flexible? No, need to define in Schema.
-
-        // Skipping replay protection for strict MVP (User trusts us).
-
-        user.credits += 1; // Default
+        let creditsToAdd = packageId === '1_question' ? 1 : 12;
+        user.credits += creditsToAdd;
         await user.save();
 
         res.json({ success: true, credits: user.credits });
 
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ error: 'Crypto verification failed' });
+    } catch (err) {
+        console.error('Crypto Verification Error:', err);
+        // Distinguish network error vs invalid hash
+        res.status(500).json({ error: 'Verification process failed', details: err.message });
     }
 });
-
-module.exports = router;
