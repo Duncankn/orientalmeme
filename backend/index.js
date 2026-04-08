@@ -210,40 +210,49 @@ app.post('/api/chat', authenticateToken, async (req, res) => {
     }
 });
 
+// DEBUG ENDPOINT (For Verification Script)
+app.post('/api/debug/add-credits', async (req, res) => {
+    try {
+        const { email, amount } = req.body;
+        const user = await User.findOne({ email });
+        if (!user) return res.status(404).json({ error: "User not found" });
+        user.credits += amount;
+        await user.save();
+        res.json({ success: true, credits: user.credits });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
 // START SERVER
 const start = async () => {
     try {
-        if (!process.env.MONGODB_URI) {
+        if (!process.env.VERCEL && !process.env.MONGODB_URI) {
             console.log("Starting MongoMemoryServer...");
             const mongod = await MongoMemoryServer.create();
             process.env.MONGODB_URI = mongod.getUri();
             console.log("MongoMemoryServer URI:", process.env.MONGODB_URI);
         }
 
-        await connectDB();
-
-        // DEBUG ENDPOINT (For Verification Script)
-        app.post('/api/debug/add-credits', async (req, res) => {
-            try {
-                const { email, amount } = req.body;
-                const user = await User.findOne({ email });
-                if (!user) return res.status(404).json({ error: "User not found" });
-                user.credits += amount;
-                await user.save();
-                res.json({ success: true, credits: user.credits });
-            } catch (e) {
-                res.status(500).json({ error: e.message });
-            }
-        });
-
-        // Start server
-        app.listen(port, () => {
-            console.log(`Backend server running on port ${port}`);
-        });
+        if (!process.env.VERCEL) {
+            await connectDB();
+            app.listen(port, () => {
+                console.log(`Backend server running on port ${port}`);
+            });
+        }
     } catch (error) {
         console.error("Failed to start server:", error);
         process.exit(1);
     }
 };
 
-start();
+// Initialize DB immediately for Serverless (Vercel)
+if (process.env.VERCEL && process.env.MONGODB_URI) {
+    connectDB().catch(console.error);
+}
+
+if (!process.env.VERCEL) {
+    start();
+}
+
+module.exports = app;
