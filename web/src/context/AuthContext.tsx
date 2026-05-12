@@ -4,7 +4,7 @@ import axios from 'axios';
 import { useAccount, useSignMessage } from 'wagmi';
 
 // API BASE URL
-const API_URL = 'http://localhost:3001'; // TODO: Env var
+const API_URL = '/api'; // Using relative path for rewrites
 
 interface User {
     id: string;

@@ -48,7 +48,7 @@ export default function OraclePage() {
         setMessages([]);
 
         try {
-            const response = await fetch("http://localhost:3001/api/bazi", {
+            const response = await fetch("/api/bazi", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(formData),
@@ -74,7 +74,7 @@ export default function OraclePage() {
         setChatLoading(true);
 
         try {
-            const response = await fetch("http://localhost:3001/api/chat", {
+            const response = await fetch("/api/chat", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",

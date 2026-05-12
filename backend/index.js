@@ -38,8 +38,8 @@ app.use((req, res, next) => {
     next();
 });
 
-app.use('/auth', require('./routes/auth'));
-app.use('/payment', require('./routes/payment'));
+app.use('/api/auth', require('./routes/auth'));
+app.use('/api/payment', require('./routes/payment'));
 
 // Bazi Logic
 const WUXING_GAN = {

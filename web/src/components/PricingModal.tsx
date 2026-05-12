@@ -6,7 +6,7 @@ import { useAccount, useWriteContract, useWaitForTransactionReceipt, useSwitchCh
 import { parseEther } from 'viem';
 
 // API BASE URL
-const API_URL = 'http://localhost:3001';
+const API_URL = '/api';
 
 // LING CONFIG
 const LING_TOKEN_ADDRESS = '0x8cfa729387d242c12928B24A1C861cEC48632D13';
