@@ -1,15 +1,14 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  webpack: (config) => {
-    config.externals.push("pino-pretty", "lokijs", "encoding", "@react-native-async-storage/async-storage");
-    config.optimization = config.optimization || {};
-    config.optimization.minimize = false;
-    return config;
-  },
-  experimental: {
-    serverMinification: false,
-  },
+  serverExternalPackages: [
+    "pino-pretty",
+    "lokijs",
+    "encoding",
+    "@react-native-async-storage/async-storage",
+    "pino",
+    "thread-stream"
+  ],
   typescript: {
     ignoreBuildErrors: true,
   },
