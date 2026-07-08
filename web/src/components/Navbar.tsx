@@ -30,7 +30,7 @@ export default function Navbar() {
 
     return (
         <>
-            <nav className="bg-neutral-primary w-full z-20 top-0 start-0 border-b border-default">
+            <nav className="bg-orientalGreen w-full z-20 top-0 start-0 border-b border-white/10 shadow-[0_4px_20px_rgba(60,113,103,0.15)]">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="flex items-center justify-between h-20">
                         {/* Logo Area */}
@@ -41,7 +41,7 @@ export default function Navbar() {
                         </div>
 
                         {/* Navigation Links */}
-                        <div className="hidden md:flex items-center gap-8 text-sm font-medium text-subtext">
+                        <div className="hidden md:flex items-center gap-8 text-sm font-medium text-white/80">
                             <Link href="/tge" className="hover:text-white transition-colors">
                                 {t('nav.presale')}
                             </Link>
@@ -58,7 +58,7 @@ export default function Navbar() {
                             {/* Language Switcher */}
                             <button
                                 onClick={toggleLanguage}
-                                className="text-sm font-medium text-subtext hover:text-white transition-colors border border-white/10 px-3 py-1 rounded-md"
+                                className="text-sm font-medium text-white/80 hover:text-white hover:border-white/40 transition-colors border border-white/20 px-3 py-1 rounded-md"
                             >
                                 {locale === 'zh' ? 'EN' : '繁'}
                             </button>
@@ -77,16 +77,16 @@ export default function Navbar() {
                             <div className="h-6 w-px bg-white/10 hidden md:block"></div>
 
                             {user ? (
-                                <div className="flex items-center gap-4 bg-black/20 px-4 py-2 rounded-lg border border-white/10">
+                                <div className="flex items-center gap-4 bg-white/10 px-4 py-2 rounded-lg border border-white/10">
                                     <div className="flex flex-col items-end">
-                                        <span className="text-xs text-subtext flex items-center gap-1">
+                                        <span className="text-xs text-white/70 flex items-center gap-1">
                                             <CreditCard className="w-3 h-3" /> {t('nav.credits')}
                                         </span>
                                         <div className="flex items-center gap-2">
-                                            <span className="text-purple-400 font-bold">{user.credits}</span>
+                                            <span className="text-white font-bold">{user.credits}</span>
                                             <button
                                                 onClick={() => setIsPricingOpen(true)}
-                                                className="bg-purple-600/20 hover:bg-purple-600/40 text-purple-400 hover:text-purple-300 rounded p-0.5 transition-colors"
+                                                className="bg-white/20 hover:bg-white/30 text-white rounded p-0.5 transition-colors"
                                                 title="Top Up"
                                             >
                                                 <Plus className="w-3 h-3" />
@@ -100,12 +100,12 @@ export default function Navbar() {
                                                 {user.email ? t('nav.emailUser') : t('nav.walletUser')}
                                             </span>
                                             {user.isFreeTrialUsed && user.credits === 0 && (
-                                                <span className="text-[10px] text-red-400">{t('nav.trialUsed')}</span>
+                                                <span className="text-[10px] text-red-200">{t('nav.trialUsed')}</span>
                                             )}
                                         </div>
                                         <button
                                             onClick={logout}
-                                            className="p-2 hover:bg-white/10 rounded-full transition-colors text-subtext hover:text-white"
+                                            className="p-2 hover:bg-white/10 rounded-full transition-colors text-white/80 hover:text-white"
                                             title={t('nav.logout')}
                                         >
                                             <LogOut className="w-4 h-4" />
@@ -115,7 +115,7 @@ export default function Navbar() {
                             ) : (
                                 <button
                                     onClick={() => setIsAuthOpen(true)}
-                                    className="bg-primary text-background font-bold px-6 py-2.5 rounded-lg hover:bg-primary/90 transition-all text-sm flex items-center gap-2 shadow-lg shadow-primary/20"
+                                    className="bg-white text-orientalGreen font-bold px-6 py-2.5 rounded-lg hover:bg-white/90 transition-all text-sm flex items-center gap-2 shadow-lg shadow-black/10"
                                 >
                                     <User className="w-4 h-4" />
                                     {t('nav.signIn')}

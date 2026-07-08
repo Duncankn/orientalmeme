@@ -1,6 +1,11 @@
 @import "tailwindcss";
 @config "../../tailwind.config.ts";
 
+@theme {
+  --color-orientalGreen: #3C7167;
+  --color-oriental-green: #3C7167;
+}
+
 
 :root {
   --foreground-rgb: 255, 255, 255;

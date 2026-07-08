@@ -14,6 +14,7 @@ const config: Config = {
                 primary: "#00ffc8ff", // Cyan/Teal from design
                 secondary: "#7c3aed", // Purple accent
                 accent: "#fbbf24", // Gold
+                orientalGreen: "#3C7167", // New Green theme color
                 text: "#ffffff",
                 subtext: "#9ca3af",
                 neutral: {

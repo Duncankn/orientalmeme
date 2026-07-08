@@ -19,7 +19,7 @@ const config = getDefaultConfig({
 });
 
 const queryClient = new QueryClient();
-const GOOGLE_CLIENT_ID = 'YOUR_GOOGLE_CLIENT_ID'; // TODO: Env
+const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '';
 
 export function Providers({ children }: { children: React.ReactNode }) {
     return (
